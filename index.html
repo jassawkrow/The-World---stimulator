@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Divergence</title>
+<meta name="description" content="A civilizational simulation: eight futures of the AGI transition, hinged on whether humanity's honest self-record — the Did You corpus — exists, and who holds it.">
+<script src="data.js"></script>
+</head>
+<body>
+<!-- APP START -->
+<style>
+  :root{
+    --ground:#0a0b0d; --panel:#101216; --panel-2:#14171c; --well:#07080a;
+    --ink:#e8e6df; --muted:#9a988f; --faint:#6b6a63;
+    --hair:rgba(255,255,255,.07); --hair-2:rgba(255,255,255,.12);
+    --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b;
+    --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+    --acc:#3987e5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{color-scheme:dark}
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);line-height:1.5;
+       -webkit-font-smoothing:antialiased}
+  .shell{max-width:1180px;margin:0 auto;padding:0 20px 96px}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+  ::selection{background:rgba(57,135,229,.35)}
+
+  /* ── header ─────────────────────────────── */
+  header.masthead{padding:64px 0 40px;border-bottom:1px solid var(--hair)}
+  .masthead .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--faint);
+    text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:14px}
+  .masthead .eyebrow::after{content:"";flex:1;height:1px;background:var(--hair)}
+  h1.title{font-family:var(--serif);font-weight:400;font-size:clamp(44px,7.5vw,84px);
+    letter-spacing:.01em;line-height:1.02;text-wrap:balance}
+  h1.title .thin{color:var(--faint)}
+  .thesis{margin-top:20px;font-family:var(--serif);font-size:clamp(17px,2vw,21px);color:var(--muted);
+    max-width:62ch;line-height:1.55;text-wrap:balance}
+  .thesis em{color:var(--ink);font-style:italic}
+  .premise{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.06em}
+  .fan{margin-top:34px;width:100%;height:64px;display:block}
+
+  /* ── section chrome ─────────────────────── */
+  .sect{margin-top:56px}
+  .sect-label{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--faint);display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+  .sect-label::after{content:"";flex:1;height:1px;background:var(--hair);align-self:center}
+  .sect-label .hint{letter-spacing:.04em;text-transform:none;color:var(--faint)}
+
+  /* ── branch cards ───────────────────────── */
+  .branches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .bcard{position:relative;text-align:left;background:var(--panel);border:1px solid var(--hair);
+    padding:14px 14px 16px;min-height:118px;display:flex;flex-direction:column;gap:8px;
+    transition:border-color .18s, background .18s}
+  .bcard:hover{border-color:var(--hair-2)}
+  .bcard .swatch{width:22px;height:8px;background:var(--c)}
+  .bcard .bname{font-family:var(--serif);font-size:17px;letter-spacing:.01em}
+  .bcard .bline{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .bcard[aria-pressed="true"]{border-color:var(--c);background:var(--panel-2)}
+  .bcard[aria-pressed="true"] .bname{color:var(--c)}
+  .bcard .vsflag{position:absolute;top:10px;right:12px;font-family:var(--mono);font-size:10px;
+    letter-spacing:.14em;color:var(--c);display:none}
+  .bcard.is-vs .vsflag{display:block}
+  .bcard.is-vs{border-color:var(--c);border-style:dashed}
+
+  /* ── timeline ───────────────────────────── */
+  .tl-scroll{overflow-x:auto;padding-bottom:6px}
+  .timeline{position:relative;min-width:860px;height:118px}
+  .timeline .spine{position:absolute;left:0;right:0;top:34px;height:1px;background:var(--hair-2)}
+  .tp{position:absolute;top:0;transform:translateX(-50%);width:86px;text-align:center;padding-top:14px}
+  .tp .dot{position:absolute;left:50%;top:30px;width:9px;height:9px;border-radius:50%;
+    transform:translateX(-50%);background:var(--ground);border:1.5px solid var(--faint);
+    transition:background .18s,border-color .18s}
+  .tp .yr{font-family:var(--mono);font-size:12px;color:var(--muted);display:block;margin-top:34px}
+  .tp .era{font-family:var(--serif);font-style:italic;font-size:11.5px;color:var(--faint);display:block;margin-top:2px;line-height:1.3}
+  .tp.alt .yr{margin-top:64px}
+  .tp .off{position:absolute;top:0;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.08em}
+  .tp:hover .dot{border-color:var(--ink)}
+  .tp[aria-pressed="true"] .dot{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in oklab,var(--acc) 22%, transparent)}
+  .tp[aria-pressed="true"] .yr{color:var(--ink)}
+  .tp[aria-pressed="true"] .era{color:var(--muted)}
+  .tl-hint{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:4px}
+
+  /* ── cell view ──────────────────────────── */
+  .cells{display:grid;grid-template-columns:1fr;gap:14px}
+  .cells.split{grid-template-columns:1fr 1fr}
+  .cell{background:var(--panel);border:1px solid var(--hair);border-top:2px solid var(--c);
+    padding:26px 28px 28px;animation:cellin .35s ease}
+  @keyframes cellin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.cell{animation:none}}
+  .cell .meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--faint);margin-bottom:16px}
+  .cell .meta .bn{color:var(--c);letter-spacing:.18em;text-transform:uppercase}
+  .cell h2{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.6vw,30px);
+    line-height:1.22;text-wrap:balance;margin-bottom:16px}
+  .cell .narr{font-family:var(--serif);font-size:16px;line-height:1.68;color:var(--ink);
+    max-width:66ch;margin-bottom:22px}
+  .kev{border-left:2px solid var(--c);padding:10px 16px;margin-bottom:24px;
+    background:color-mix(in oklab,var(--c) 6%, transparent)}
+  .kev .kl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--c);text-transform:uppercase}
+  .kev p{font-family:var(--serif);font-size:14.5px;color:var(--ink);margin-top:4px;line-height:1.5}
+
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;margin-bottom:24px}
+  .metric .mrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .metric .mname{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+  .metric .mval{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .metric .track{height:4px;background:var(--well);border-radius:2px;overflow:hidden}
+  .metric .fill{height:100%;background:var(--c);border-radius:2px}
+  .metric .mdesc{font-size:10.5px;color:var(--faint);margin-top:4px}
+
+  .agis .ahead{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--faint);
+    text-transform:uppercase;margin-bottom:8px}
+  .agirow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--hair)}
+  .agirow:last-child{border-bottom:1px solid var(--hair)}
+  .agirow .aname{font-family:var(--mono);font-size:13px;min-width:0;flex:1.2}
+  .agirow .actrl{font-size:11.5px;color:var(--faint);flex:1.4;min-width:0}
+  .agirow .acap{flex:0 0 84px;display:flex;align-items:center;gap:6px}
+  .agirow .acap .track{flex:1;height:3px;background:var(--well);border-radius:2px;overflow:hidden}
+  .agirow .acap .fill{height:100%;background:var(--muted)}
+  .agirow .acap .n{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;
+    letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--hair-2);
+    border-radius:999px;color:var(--muted);white-space:nowrap}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--dc,var(--faint));display:inline-block}
+  .noagi{font-family:var(--serif);font-style:italic;font-size:13.5px;color:var(--faint);
+    padding:10px 0;border-block:1px solid var(--hair)}
+
+  .stat2{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;margin-top:22px}
+  .who .wl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+  .who p{font-family:var(--serif);font-size:13.5px;color:var(--muted);line-height:1.5}
+  .tech{margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.06em}
+  .tech b{color:var(--muted);font-weight:400}
+
+  /* ── controls row ───────────────────────── */
+  .ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .seg{display:inline-flex;border:1px solid var(--hair-2);border-radius:3px;overflow:hidden}
+  .seg button{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:7px 13px;color:var(--muted)}
+  .seg button + button{border-left:1px solid var(--hair)}
+  .seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--ink)}
+  .cmpbtn{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    border:1px solid var(--hair-2);border-radius:3px;padding:7px 13px;color:var(--muted)}
+  .cmpbtn[aria-pressed="true"]{color:var(--ink);border-color:var(--muted);background:var(--panel-2)}
+  .cmp-note{font-family:var(--mono);font-size:11px;color:var(--faint)}
+
+  /* ── chart ──────────────────────────────── */
+  .chartwrap{position:relative;background:var(--panel);border:1px solid var(--hair);padding:20px 18px 8px}
+  .chartwrap svg{display:block;width:100%;height:auto}
+  .tip{position:absolute;pointer-events:none;background:#181b21;border:1px solid var(--hair-2);
+    padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--muted);
+    min-width:220px;display:none;z-index:4;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+  .tip .th{color:var(--ink);letter-spacing:.08em;margin-bottom:4px}
+  .tip .tr{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .tip .tr i{width:8px;height:8px;border-radius:50%;flex:none}
+  .tip .tr .v{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 8px;padding:14px 2px 14px}
+  .lg{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;
+    color:var(--muted);border:1px solid transparent;border-radius:999px;padding:4px 11px}
+  .lg i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+  .lg:hover{border-color:var(--hair-2)}
+  .lg[aria-pressed="true"]{border-color:var(--c);color:var(--ink);background:color-mix(in oklab,var(--c) 10%, transparent)}
+  details.dtable{margin-top:10px;font-size:12.5px}
+  details.dtable summary{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--faint);
+    cursor:pointer;text-transform:uppercase;padding:6px 0}
+  .dtable .tscroll{overflow-x:auto}
+  .dtable table{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--mono);font-size:11.5px}
+  .dtable th,.dtable td{text-align:right;padding:6px 10px;border-top:1px solid var(--hair);
+    font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  .dtable th:first-child,.dtable td:first-child{text-align:left;color:var(--ink)}
+  .dtable thead th{color:var(--faint);font-weight:400}
+
+  footer.coda{margin-top:72px;border-top:1px solid var(--hair);padding-top:26px;
+    font-family:var(--serif);font-size:13.5px;color:var(--faint);line-height:1.7;max-width:70ch}
+  footer.coda .sig{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;margin-top:16px}
+
+  @media (max-width:900px){
+    .branches{grid-template-columns:repeat(2,1fr)}
+    .cells.split{grid-template-columns:1fr}
+    .mgrid,.stat2{grid-template-columns:1fr}
+    header.masthead{padding-top:44px}
+  }
+</style>
+
+<div class="shell" id="app">
+  <header class="masthead">
+    <div class="eyebrow">A civilizational simulation &middot; 2026 &rarr; 3026</div>
+    <h1 class="title">The <span class="thin">Divergence</span></h1>
+    <p class="thesis">Every transformative technology remade the world that made it. The question of the AGI transition is not how smart the machines become — it is <em>what they are given to know about us, and who holds it.</em> Eight branches. One thousand years. Same species.</p>
+    <p class="premise">BUILT ON THE DID YOU PREMISE — an anonymous daily question: did you ___ today? yes / no / the count revealed at dawn.</p>
+    <svg class="fan" id="fan" viewBox="0 0 1140 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </header>
+
+  <section class="sect" aria-label="Branch selector">
+    <div class="sect-label">The eight branches <span class="hint">— select a timeline</span></div>
+    <div class="branches" id="branches"></div>
+  </section>
+
+  <section class="sect" aria-label="Timeline">
+    <div class="sect-label">Deep time <span class="hint">— log scale: the far future compresses, the hinge decades do not</span></div>
+    <div class="tl-scroll"><div class="timeline" id="timeline"><div class="spine"></div></div></div>
+    <div class="tl-hint">&larr; &rarr; arrow keys step through time &middot; [ and ] switch branches</div>
+  </section>
+
+  <section class="sect" aria-label="Era report">
+    <div class="sect-label" id="cellLabel">Era report</div>
+    <div class="ctrls">
+      <button class="cmpbtn" id="cmpToggle" aria-pressed="false">Compare&nbsp;&middot;&nbsp;off</button>
+      <span class="cmp-note" id="cmpNote"></span>
+    </div>
+    <div class="cells" id="cells"></div>
+  </section>
+
+  <section class="sect" aria-label="Divergence chart">
+    <div class="sect-label">The divergence <span class="hint">— all eight branches, one metric at a time</span></div>
+    <div class="ctrls">
+      <div class="seg" id="metricSeg" role="group" aria-label="Metric"></div>
+    </div>
+    <div class="chartwrap" id="chartwrap">
+      <svg id="chart" viewBox="0 0 1080 420" role="img" aria-label="Line chart of the selected metric across all branches and timepoints"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <details class="dtable">
+      <summary>Data table — current metric</summary>
+      <div class="tscroll"><table id="dataTable"></table></div>
+    </details>
+  </section>
+
+  <footer class="coda">
+    <p>This is a simulation, not a forecast. Its branches are arguments made concrete: each one holds most of the world constant and moves a single hinge — whether an honest record of human behavior exists, who owns it, and what it is pointed at. Good branches carry costs; bad branches carry moments of grace; the most likely branch is the one where the hinge never turns. The numbers are narrative instruments, not predictions.</p>
+    <p class="sig">The Divergence &middot; built on the Did You premise &middot; MMXXVI</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const S = SIMULATION;
+  const OFFS = S.timepoints.map(t=>t.year_offset);
+  const BID = S.branches.map(b=>b.id);
+  const BY_ID = Object.fromEntries(S.branches.map(b=>[b.id,b]));
+  const TP = Object.fromEntries(S.timepoints.map(t=>[t.year_offset,t]));
+  const METRICS = [
+    {id:"wellbeing", label:"Wellbeing", desc:"how good ordinary life is"},
+    {id:"understanding", label:"Understanding", desc:"how truly machines & institutions know real humans"},
+    {id:"power_concentration", label:"Power concentration", desc:"how few hands hold the levers"},
+    {id:"existential_risk", label:"Existential risk", desc:"how close the story comes to ending"}
+  ];
+  const DISPO = {
+    helpful:{c:"#0ca30c"}, neutral:{c:"#898781"}, manipulative:{c:"#fab219"},
+    indifferent:{c:"#7d90a8"}, hostile:{c:"#d03b3b"}
+  };
+
+  const state = { branch:"baseline", t:5, metric:"wellbeing", vs:null };
+  (function fromHash(){
+    const m = Object.fromEntries(location.hash.replace(/^#/,"").split("&").map(p=>p.split("=")));
+    if (BY_ID[m.b]) state.branch = m.b;
+    if (OFFS.includes(+m.t)) state.t = +m.t;
+    if (METRICS.some(x=>x.id===m.m)) state.metric = m.m;
+    if (BY_ID[m.vs] && m.vs !== state.branch) state.vs = m.vs;
+  })();
+  function pushHash(){
+    const h = `b=${state.branch}&t=${state.t}&m=${state.metric}` + (state.vs?`&vs=${state.vs}`:"");
+    history.replaceState(null,"","#"+h);
+  }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const cell = (b,t) => S.cells[b+"_"+t];
+
+  // shared log-x mapping (the page's spine)
+  const xFrac = off => Math.log(off/OFFS[0]) / Math.log(OFFS[OFFS.length-1]/OFFS[0]);
+
+  /* ── header fan: eight futures leaving one point ── */
+  (function fan(){
+    const svg = $("fan"), W=1140, H=64;
+    let s = "";
+    S.branches.forEach((b,i)=>{
+      const yEnd = 6 + i*(H-12)/(S.branches.length-1);
+      s += `<path d="M 0 ${H/2} C ${W*0.45} ${H/2}, ${W*0.6} ${yEnd}, ${W} ${yEnd}"
+             fill="none" stroke="${b.color_hex}" stroke-width="1.5" opacity="0.85"/>`;
+    });
+    s += `<circle cx="1.5" cy="${H/2}" r="3" fill="#e8e6df"/>`;
+    svg.innerHTML = s;
+  })();
+
+  /* ── branch cards ── */
+  function renderBranches(){
+    $("branches").innerHTML = S.branches.map(b=>`
+      <button class="bcard ${state.vs===b.id?"is-vs":""}" data-b="${b.id}"
+              style="--c:${b.color_hex}" aria-pressed="${state.branch===b.id}">
+        <span class="swatch"></span>
+        <span class="bname">${esc(b.name)}</span>
+        <span class="bline">${esc(b.oneline)}</span>
+        <span class="vsflag">VS</span>
+      </button>`).join("");
+    $("branches").querySelectorAll(".bcard").forEach(el=>{
+      el.addEventListener("click", ()=>selectBranch(el.dataset.b));
+    });
+  }
+  function selectBranch(id){
+    if (state.vs === id) state.vs = null;         // picking your comparator folds it in
+    if (state.branch !== id){
+      if (cmpArmed){ state.vs = id; cmpArmed = false; }
+      else state.branch = id;
+    }
+    update();
+  }
+
+  /* ── timeline ── */
+  function renderTimeline(){
+    const tl = $("timeline");
+    tl.querySelectorAll(".tp").forEach(n=>n.remove());
+    const b = BY_ID[state.branch];
+    S.timepoints.forEach((t,i)=>{
+      const left = 4 + xFrac(t.year_offset)*92;   // % across the spine
+      const el = document.createElement("button");
+      el.className = "tp" + (i%2 ? " alt" : ""); el.style.left = left+"%";
+      el.style.setProperty("--acc", b.color_hex);
+      el.setAttribute("aria-pressed", String(state.t===t.year_offset));
+      el.innerHTML = `<span class="off">+${t.year_offset}y</span><span class="dot"></span>
+        <span class="yr">${t.year}</span><span class="era">${esc(t.era_name)}</span>`;
+      el.addEventListener("click", ()=>{ state.t = t.year_offset; update(); });
+      tl.appendChild(el);
+    });
+  }
+
+  /* ── era report cells ── */
+  function metricBlock(c){
+    return `<div class="mgrid">` + METRICS.map(m=>`
+      <div class="metric">
+        <div class="mrow"><span class="mname">${m.label}</span><span class="mval">${c.metrics[m.id]}</span></div>
+        <div class="track"><div class="fill" style="width:${c.metrics[m.id]}%"></div></div>
+        <div class="mdesc">${m.desc}</div>
+      </div>`).join("") + `</div>`;
+  }
+  function agiBlock(c){
+    if (!c.agis.length)
+      return `<div class="agis"><div class="ahead">Machine minds</div>
+        <p class="noagi">No AGI exists yet in this era.</p></div>`;
+    return `<div class="agis"><div class="ahead">Machine minds</div>` + c.agis.map(a=>`
+      <div class="agirow">
+        <span class="aname">${esc(a.name)}</span>
+        <span class="actrl">${esc(a.controller)}</span>
+        <span class="acap"><span class="track"><span class="fill" style="width:${a.capability}%;display:block"></span></span>
+          <span class="n">${a.capability}</span></span>
+        <span class="chip" style="--dc:${(DISPO[a.disposition]||DISPO.neutral).c}"><i></i>${esc(a.disposition)}</span>
+      </div>`).join("") + `</div>`;
+  }
+  function cellCard(bid){
+    const b = BY_ID[bid], t = TP[state.t], c = cell(bid, state.t);
+    return `<article class="cell" style="--c:${b.color_hex}">
+      <div class="meta">
+        <span class="bn">${esc(b.name)}</span>
+        <span>${t.year} &middot; +${t.year_offset} years</span>
+        <span>${esc(t.era_name)}</span>
+      </div>
+      <h2>${esc(c.headline)}</h2>
+      <p class="narr">${esc(c.narrative)}</p>
+      <div class="kev"><span class="kl">Pivotal event</span><p>${esc(c.key_event)}</p></div>
+      ${metricBlock(c)}
+      ${agiBlock(c)}
+      <div class="stat2">
+        <div class="who"><div class="wl">Ordinary people</div><p>${esc(c.ordinary_people)}</p></div>
+        <div class="who"><div class="wl">Power seekers</div><p>${esc(c.power_seekers)}</p></div>
+      </div>
+      <div class="tech">TECH LEVEL — <b>${esc(c.tech_level)}</b></div>
+    </article>`;
+  }
+  function renderCells(){
+    const wrap = $("cells");
+    wrap.className = "cells" + (state.vs ? " split" : "");
+    wrap.innerHTML = cellCard(state.branch) + (state.vs ? cellCard(state.vs) : "");
+    const t = TP[state.t];
+    $("cellLabel").innerHTML = `Era report <span class="hint">— ${esc(BY_ID[state.branch].name)}${state.vs ? " vs "+esc(BY_ID[state.vs].name):""}, ${t.year}</span>`;
+  }
+
+  /* ── compare mode ── */
+  let cmpArmed = false;
+  $("cmpToggle").addEventListener("click", ()=>{
+    if (state.vs){ state.vs = null; cmpArmed = false; }
+    else cmpArmed = !cmpArmed;
+    update();
+  });
+  function renderCmp(){
+    const btn = $("cmpToggle");
+    btn.setAttribute("aria-pressed", String(!!state.vs || cmpArmed));
+    btn.innerHTML = state.vs ? "Compare&nbsp;&middot;&nbsp;on" : (cmpArmed ? "Compare&nbsp;&middot;&nbsp;pick&hellip;" : "Compare&nbsp;&middot;&nbsp;off");
+    $("cmpNote").textContent = state.vs
+      ? `${BY_ID[state.branch].name} vs ${BY_ID[state.vs].name} — click Compare again to close`
+      : (cmpArmed ? "now click a second branch card above" : "side-by-side: two branches, same year");
+  }
+
+  /* ── metric toggle ── */
+  function renderMetricSeg(){
+    $("metricSeg").innerHTML = METRICS.map(m=>
+      `<button data-m="${m.id}" aria-pressed="${state.metric===m.id}">${m.label}</button>`).join("");
+    $("metricSeg").querySelectorAll("button").forEach(el=>
+      el.addEventListener("click", ()=>{ state.metric = el.dataset.m; update(); }));
+  }
+
+  /* ── divergence chart ── */
+  const CH = {W:1080, H:420, L:46, R:150, T:18, B:44};
+  const chX = off => CH.L + xFrac(off)*(CH.W-CH.L-CH.R);
+  const chY = v => CH.T + (1 - v/100)*(CH.H-CH.T-CH.B);
+  function renderChart(){
+    const sel = state.branch, vs = state.vs;
+    let g = "";
+    for (const gy of [0,25,50,75,100])
+      g += `<line x1="${CH.L}" y1="${chY(gy)}" x2="${CH.W-CH.R}" y2="${chY(gy)}" stroke="#2c2c2a" stroke-width="1"/>
+            <text x="${CH.L-10}" y="${chY(gy)+4}" text-anchor="end" font-size="11" fill="#6b6a63" font-family="ui-monospace,Menlo,monospace">${gy}</text>`;
+    for (const off of OFFS){
+      g += `<line x1="${chX(off)}" y1="${chY(0)}" x2="${chX(off)}" y2="${chY(0)+5}" stroke="#383835"/>
+            <text x="${chX(off)}" y="${CH.H-14}" text-anchor="middle" font-size="11" fill="#6b6a63" font-family="ui-monospace,Menlo,monospace">${TP[off].year}</text>`;
+    }
+    g += `<line x1="${CH.L}" y1="${chY(0)}" x2="${CH.W-CH.R}" y2="${chY(0)}" stroke="#383835" stroke-width="1"/>`;
+
+    const drawOrder = BID.filter(b=>b!==sel && b!==vs).concat(vs?[vs]:[], [sel]);
+    const labelled = [];
+    for (const bid of drawOrder){
+      const b = BY_ID[bid];
+      const focus = bid===sel || bid===vs;
+      const pts = OFFS.map(o=>[chX(o), chY(cell(bid,o).metrics[state.metric])]);
+      const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+      g += `<path d="${d}" fill="none" stroke="${b.color_hex}" stroke-width="${focus?3:1.6}"
+             opacity="${focus?1:0.38}" stroke-linejoin="round" stroke-linecap="round"
+             ${bid===vs?'stroke-dasharray="7 5"':""}/>`;
+      if (focus){
+        for (const [x,y] of pts)
+          g += `<circle cx="${x}" cy="${y}" r="3.5" fill="${b.color_hex}" stroke="#0a0b0d" stroke-width="1.5"/>`;
+        labelled.push(bid);
+      }
+    }
+    // direct labels for focused series at line end, de-collided
+    const ends = labelled.map(bid=>({bid, y: chY(cell(bid,1000).metrics[state.metric])}))
+                         .sort((a,b)=>a.y-b.y);
+    for (let i=1;i<ends.length;i++) if (ends[i].y - ends[i-1].y < 16) ends[i].y = ends[i-1].y + 16;
+    for (const e of ends){
+      const b = BY_ID[e.bid];
+      g += `<text x="${CH.W-CH.R+10}" y="${e.y+4}" font-size="11.5" fill="${b.color_hex}"
+             font-family="ui-monospace,Menlo,monospace">${esc(b.name)}</text>`;
+    }
+    g += `<rect id="chHit" x="${CH.L}" y="${CH.T}" width="${CH.W-CH.L-CH.R}" height="${CH.H-CH.T-CH.B}" fill="transparent"/>`;
+    $("chart").innerHTML = g;
+    bindHover();
+  }
+
+  function bindHover(){
+    const svg = $("chart"), tip = $("tip"), wrap = $("chartwrap");
+    let marker = null;
+    function clear(){ tip.style.display="none"; if (marker){marker.remove(); marker=null;} }
+    svg.addEventListener("pointerleave", clear);
+    svg.addEventListener("pointermove", ev=>{
+      const r = svg.getBoundingClientRect();
+      const sx = (ev.clientX - r.left) * (CH.W / r.width);
+      let best = OFFS[0], dist = 1e9;
+      for (const o of OFFS){ const d = Math.abs(chX(o)-sx); if (d<dist){dist=d;best=o;} }
+      if (!marker){
+        marker = document.createElementNS("http://www.w3.org/2000/svg","line");
+        marker.setAttribute("stroke","#52514e"); marker.setAttribute("stroke-dasharray","3 4");
+        svg.appendChild(marker);
+      }
+      marker.setAttribute("x1",chX(best)); marker.setAttribute("x2",chX(best));
+      marker.setAttribute("y1",chY(100)); marker.setAttribute("y2",chY(0));
+      const rows = BID.map(b=>({b, v: cell(b,best).metrics[state.metric]}))
+                      .sort((a,b)=>b.v-a.v);
+      tip.innerHTML = `<div class="th">${TP[best].year} &middot; ${esc(TP[best].era_name)}</div>` +
+        rows.map(x=>`<div class="tr" style="${x.b===state.branch?'color:#e8e6df':''}">
+          <i style="background:${BY_ID[x.b].color_hex}"></i>${esc(BY_ID[x.b].name)}
+          <span class="v">${x.v}</span></div>`).join("");
+      tip.style.display = "block";
+      const wr = wrap.getBoundingClientRect();
+      let lx = ev.clientX - wr.left + 18, ly = ev.clientY - wr.top + 6;
+      if (lx + 250 > wr.width) lx = ev.clientX - wr.left - 262;
+      if (ly + tip.offsetHeight > wr.height - 8) ly = wr.height - tip.offsetHeight - 8;
+      tip.style.left = lx+"px"; tip.style.top = Math.max(6,ly)+"px";
+    });
+  }
+
+  /* ── legend + table ── */
+  function renderLegend(){
+    $("legend").innerHTML = S.branches.map(b=>`
+      <button class="lg" data-b="${b.id}" style="--c:${b.color_hex}"
+        aria-pressed="${state.branch===b.id}"><i></i>${esc(b.name)}</button>`).join("");
+    $("legend").querySelectorAll(".lg").forEach(el=>
+      el.addEventListener("click", ()=>selectBranch(el.dataset.b)));
+  }
+  function renderTable(){
+    const m = METRICS.find(x=>x.id===state.metric);
+    $("dataTable").innerHTML =
+      `<thead><tr><th>${m.label}</th>${OFFS.map(o=>`<th>${TP[o].year}</th>`).join("")}</tr></thead><tbody>` +
+      BID.map(b=>`<tr><td>${esc(BY_ID[b].name)}</td>${OFFS.map(o=>`<td>${cell(b,o).metrics[state.metric]}</td>`).join("")}</tr>`).join("") +
+      `</tbody>`;
+  }
+
+  /* ── keyboard ── */
+  document.addEventListener("keydown", ev=>{
+    if (ev.target.matches("input,textarea")) return;
+    const ti = OFFS.indexOf(state.t), bi = BID.indexOf(state.branch);
+    if (ev.key==="ArrowRight" && ti < OFFS.length-1){ state.t = OFFS[ti+1]; update(); }
+    else if (ev.key==="ArrowLeft" && ti > 0){ state.t = OFFS[ti-1]; update(); }
+    else if (ev.key==="]"){ state.branch = BID[(bi+1)%BID.length]; if(state.vs===state.branch)state.vs=null; update(); }
+    else if (ev.key==="["){ state.branch = BID[(bi+BID.length-1)%BID.length]; if(state.vs===state.branch)state.vs=null; update(); }
+  });
+
+  function update(){
+    pushHash();
+    renderBranches(); renderTimeline(); renderCells(); renderCmp();
+    renderMetricSeg(); renderChart(); renderLegend(); renderTable();
+  }
+  update();
+})();
+</script>
+<!-- APP END -->
+</body>
+</html>
